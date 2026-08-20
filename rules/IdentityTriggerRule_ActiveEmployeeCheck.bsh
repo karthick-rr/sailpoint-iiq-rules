@@ -1,0 +1,37 @@
+/*
+ * Rule Name  : BOAIdentityTrigger
+ * Rule Type  : IdentityTrigger
+ *
+ * Purpose
+ * -------
+ * Used as the trigger condition for a Lifecycle Event (e.g. an "Activation"
+ * or "New Hire" event). IdentityIQ calls this rule during Identity Refresh
+ * to decide whether the event should fire for a given Identity. Returns
+ * true only when the Identity has a hire date on record, an "Active" user
+ * status, and an "Employee" user type -- i.e. a fully onboarded, currently
+ * active employee.
+ *
+ * Bound variables (injected by IdentityIQ at runtime)
+ * -----------------------------------------------------
+ *   context           sailpoint.api.SailPointContext
+ *   previousIdentity  sailpoint.object.Identity  - snapshot before refresh
+ *   newIdentity       sailpoint.object.Identity  - snapshot after refresh
+ *
+ * Returns: boolean - true if the Lifecycle Event should fire
+ */
+
+import sailpoint.object.Identity;
+
+boolean shouldFire = false;
+
+String hireDate = (String) newIdentity.getAttribute("hireDate");
+String status = (String) newIdentity.getAttribute("userStatus");
+String type = (String) newIdentity.getAttribute("userType");
+
+if (hireDate != null && status != null && type != null) {
+    if ("Active".equalsIgnoreCase(status) && "Employee".equalsIgnoreCase(type)) {
+        shouldFire = true;
+    }
+}
+
+return shouldFire;

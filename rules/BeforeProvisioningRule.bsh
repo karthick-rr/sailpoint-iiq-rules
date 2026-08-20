@@ -1,0 +1,46 @@
+/*
+ * Rule Name  : BOA-APACHE-BeforeProvisioning
+ * Rule Type  : BeforeProvisioning
+ * Application: ApacheDS (LDAP)
+ *
+ * Purpose
+ * -------
+ * Fires once per Application, immediately before a compiled ProvisioningPlan
+ * is handed to the connector. This rule inspects the plan's source and, when
+ * a provisioning request originates from a Certification (i.e. an access
+ * review remediation), forces every AccountRequest in the plan to a Disable
+ * operation instead of whatever the certification decision produced. This
+ * enforces a business rule that certification-driven revocations always
+ * result in a account disable rather than a delete, preserving the account
+ * for audit/history purposes.
+ *
+ * Bound variables (injected by IdentityIQ at runtime)
+ * -----------------------------------------------------
+ *   context      sailpoint.api.SailPointContext
+ *   plan         sailpoint.object.ProvisioningPlan
+ *   application  sailpoint.object.Application
+ *
+ * Returns: the (possibly modified) ProvisioningPlan
+ */
+
+import java.util.List;
+import sailpoint.object.ProvisioningPlan.AccountRequest;
+import sailpoint.object.ProvisioningPlan.ObjectOperation;
+
+if (plan != null) {
+
+    String sourceName = plan.getSource();
+
+    if ("Certification".equalsIgnoreCase(sourceName)) {
+
+        List actList = plan.getAccountRequests();
+
+        if (actList != null) {
+            for (AccountRequest act : actList) {
+                act.setOp(ObjectOperation.Disable);
+            }
+        }
+    }
+}
+
+return plan;

@@ -1,0 +1,47 @@
+/*
+ * Rule Name  : IdentityCreationExample
+ * Rule Type  : IdentityCreation
+ *
+ * Purpose
+ * -------
+ * Fires only when the Correlation Rule finds no matching Identity for an
+ * incoming account, i.e. IdentityIQ is about to create a brand-new Identity.
+ * This rule inspects the source account's JobTitle: if it indicates an
+ * audit-related role, the new Identity is automatically granted the
+ * "InternalAuditor" Capability. It also sets a temporary password and an
+ * extended attribute (GPN) as part of initial identity setup.
+ *
+ * Bound variables (injected by IdentityIQ at runtime)
+ * -----------------------------------------------------
+ *   context      sailpoint.api.SailPointContext
+ *   environment  Map
+ *   application  sailpoint.object.Application
+ *   account      sailpoint.object.ResourceObject  - the source account
+ *   identity     sailpoint.object.Identity        - the new Identity being built
+ *
+ * Returns: void (the rule mutates `identity` directly)
+ */
+
+import sailpoint.object.Attributes;
+import sailpoint.object.Capability;
+
+Attributes attr = account.getAttributes();
+
+if (attr != null) {
+    String jobTitle = (String) attr.get("JobTitle");
+
+    if (jobTitle != null && jobTitle.toLowerCase().contains("audit")) {
+
+        // NOTE: always null-check getObjectByName() lookups -- passing an
+        // empty/incorrect name silently returns null, and identity.add(null)
+        // would throw a NullPointerException that aborts the rest of the rule.
+        Capability cap = context.getObjectByName(Capability.class, "InternalAuditor");
+
+        if (cap != null) {
+            identity.add(cap);
+        }
+    }
+}
+
+identity.setPassword("Welcome@123");
+identity.setAttribute("GPN", 10001);

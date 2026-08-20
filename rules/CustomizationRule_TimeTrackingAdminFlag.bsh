@@ -1,0 +1,45 @@
+/*
+ * Rule Name  : BOA-CustomizationRuleTimeTracking
+ * Rule Type  : ResourceObjectCustomization (Schema Rule - account)
+ * Application: Time Tracking
+ *
+ * Purpose
+ * -------
+ * Runs once per account, right after the connector builds the ResourceObject
+ * and before Correlation. Time Tracking's "capability" schema attribute is
+ * declared multi="true", so IdentityIQ always represents it as a List --
+ * even when only one value is present. This rule reads that List and, when
+ * it contains "TimeSheetPortalAdmin", stamps a derived boolean attribute
+ * (isAdmin) onto the object for downstream use in Correlation/Entitlement
+ * logic.
+ *
+ * Debugging note: an earlier version of this rule looked up the attribute
+ * key as "Capability" (capital C). Attributes.get() is case-sensitive, and
+ * the schema's real key is lowercase "capability" -- the mismatch made the
+ * List always resolve to null and isAdmin never got set, with no error
+ * raised anywhere in the logs. Fixed by matching the exact schema key.
+ *
+ * Bound variables (injected by IdentityIQ at runtime)
+ * -----------------------------------------------------
+ *   context      sailpoint.api.SailPointContext
+ *   application  sailpoint.object.Application
+ *   object       sailpoint.object.ResourceObject
+ *
+ * Returns: the (possibly modified) ResourceObject
+ */
+
+import java.util.List;
+import sailpoint.object.Attributes;
+import sailpoint.object.ResourceObject;
+
+Attributes attr = object.getAttributes();
+
+if (attr != null) {
+    List list = (List) attr.get("capability");
+
+    if (list != null && list.contains("TimeSheetPortalAdmin")) {
+        object.put("isAdmin", true);
+    }
+}
+
+return object;

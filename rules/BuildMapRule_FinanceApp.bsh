@@ -1,0 +1,40 @@
+/*
+ * Rule Name  : BuildMapRuleFinance
+ * Rule Type  : BuildMap
+ * Application: Finance (DelimitedFile connector)
+ *
+ * Purpose
+ * -------
+ * Runs once per source row while the DelimitedFile connector iterates the
+ * Finance application's CSV export. Delegates to the connector's own
+ * defaultBuildMap() to get the standard column-to-attribute mapping, then
+ * layers on custom logic: any record whose native "Status" column is
+ * explicitly "FALSE" gets flagged with IIQDisabled=true, so the resulting
+ * Link is created (or updated) in a disabled state rather than requiring a
+ * separate remediation pass after aggregation.
+ *
+ * Bound variables (injected by IdentityIQ at runtime)
+ * -----------------------------------------------------
+ *   context      sailpoint.api.SailPointContext
+ *   application  sailpoint.object.Application
+ *   schema       sailpoint.object.Schema
+ *   cols         List<String>  - column headers for this row
+ *   record       List<String>  - raw field values for this row
+ *   state        Map           - shared across PreIterate/BuildMap/PostIterate
+ *
+ * Returns: Map of attribute name -> value for this account
+ */
+
+import java.util.List;
+import java.util.Map;
+import sailpoint.connector.DelimitedFileConnector;
+
+Map map = DelimitedFileConnector.defaultBuildMap(cols, record);
+
+String statusValue = (String) map.get("Status");
+
+if (statusValue != null && !statusValue.isEmpty() && statusValue.equalsIgnoreCase("FALSE")) {
+    map.put("IIQDisabled", true);
+}
+
+return map;
